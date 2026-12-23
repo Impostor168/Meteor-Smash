@@ -193,7 +193,7 @@ const secretCodes=[
 {id:'firstSignal',sequence:['left','right','right','left','up','down','down','up','shoot','boost','boost','shoot'],reward:()=>{prog.cheatClaimed=true;prog.coins+=500;toast('SECRET REWARD · +500 CREDITS');}},
 {id:'echoCache',sequence:['up','up','down','down','left','right','left','right','shoot','shoot'],reward:()=>{prog.coins+=750;toast('HIDDEN CACHE FOUND · +750 CREDITS');}},
 {id:'overdrive',sequence:['right','right','left','left','up','down','shoot','boost','shoot'],reward:()=>{prog.damage++;prog.coins+=250;toast('OVERDRIVE PROTOCOL · LASER UPGRADED');}},
-{id:'ghostFleet',sequence:['down','left','up','right','boost','boost','shoot','shoot','left'],reward:()=>{prog.unlocked=[0,1,2,3,4,5,6];toast('GHOST FLEET UNLOCKED');}},
+{id:'ghostFleet',sequence:['down','left','up','right','boost','boost','shoot','shoot','left'],reward:()=>{prog.unlocked=[0,1,2,3,4,5];toast('GHOST FLEET UNLOCKED');}},
 {id:'starfall',sequence:['shoot','shoot','shoot','up','down','up','down','boost','left','right'],reward:()=>{prog.coins+=1500;toast('STARFALL BONUS · +1500 CREDITS');}},
 {id:'lastLight',sequence:['left','up','right','down','shoot','boost','down','up','shoot','left'],reward:()=>{prog.coins+=1000;prog.health++;toast('LAST LIGHT BONUS · +1000 CREDITS');}}
 ];
