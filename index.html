@@ -80,8 +80,10 @@ const ships=[
 ];
 const profile=(()=>{try{return JSON.parse(localStorage.getItem('meteor-smash-profile')||'{}')}catch(_){return {}}})();
 const prog=Object.assign({coins:0,damage:0,health:0,steer:0,kills:0,guardians:0,level:1,unlocked:[0,1,2],cheatClaimed:false,cheatRewards:{}},profile);
+// Upgrade levels are capped at 10, including levels in older saved profiles.
+for(const key of ['damage','health','steer'])prog[key]=Math.max(0,Math.min(10,Math.floor(Number(prog[key])||0)));
 function saveProg(){localStorage.setItem('meteor-smash-profile',JSON.stringify(prog));}
-function careerUI(){ $('careerStats').textContent='CREDITS '+prog.coins+' • PILOT LEVEL '+(1+Math.floor(prog.guardians/2));$('upDamage').textContent='LEVEL '+prog.damage;$('upHull').textContent='LEVEL '+prog.health;$('upSteer').textContent='LEVEL '+prog.steer;$('questText').textContent='Clear sector guardians · '+prog.guardians+' defeated';$('sideQuestText').textContent='Destroy '+(12-prog.kills%12)+' enemies · reward 75 credits';$('challengeText').textContent='Defeat 3 guardians · '+Math.min(3,prog.guardians)+'/3';document.querySelectorAll('[data-ship]').forEach(b=>{let n=Number(b.dataset.ship);b.disabled=!prog.unlocked.includes(n);b.style.opacity=b.disabled?'.35':'1';});}
+function careerUI(){ $('careerStats').textContent='CREDITS '+prog.coins+' • PILOT LEVEL '+(1+Math.floor(prog.guardians/2));$('upDamage').textContent='LEVEL '+prog.damage+'/10';$('upHull').textContent='LEVEL '+prog.health+'/10';$('upSteer').textContent='LEVEL '+prog.steer+'/10';$('buyDamage').textContent=prog.damage>=10?'LASER · MAX LEVEL':'Upgrade laser · 100';$('buyHull').textContent=prog.health>=10?'HULL · MAX LEVEL':'Upgrade hull · 100';$('buySteer').textContent=prog.steer>=10?'ENGINE · MAX LEVEL':'Upgrade engine · 100';$('buyDamage').disabled=prog.damage>=10;$('buyHull').disabled=prog.health>=10;$('buySteer').disabled=prog.steer>=10;for(const id of ['buyDamage','buyHull','buySteer'])$(id).style.opacity=$(id).disabled?'.45':'1';$('questText').textContent='Clear sector guardians · '+prog.guardians+' defeated';$('sideQuestText').textContent='Destroy '+(12-prog.kills%12)+' enemies · reward 75 credits';$('challengeText').textContent='Defeat 3 guardians · '+Math.min(3,prog.guardians)+'/3';document.querySelectorAll('[data-ship]').forEach(b=>{let n=Number(b.dataset.ship);b.disabled=!prog.unlocked.includes(n);b.style.opacity=b.disabled?'.35':'1';});}
 
 const player={x:0,y:0,r:14,cool:0,inv:0,boost:0};
 const portraits={
@@ -156,7 +158,7 @@ $('hangarBtn').onclick=()=>{showScreen('hangar');sound(260,.1);};
 $('careerBtn').onclick=()=>{careerUI();showScreen('career');};
 $('careerBack').onclick=()=>showScreen('menu');
 $('hangarBack').onclick=()=>showScreen('menu');$('pauseBtn').onclick=()=>pause();
-function purchase(key){if(prog.coins<100){toast('NEED 100 CREDITS');return;}prog.coins-=100;prog[key]++;saveProg();careerUI();toast('UPGRADE INSTALLED');sound(760,.14,'triangle');}
+function purchase(key){if(!['damage','health','steer'].includes(key))return;if(prog[key]>=10){prog[key]=10;careerUI();toast('MAX LEVEL REACHED · 10/10');return;}if(prog.coins<100){toast('NEED 100 CREDITS');return;}prog.coins-=100;prog[key]=Math.min(10,prog[key]+1);saveProg();careerUI();toast(prog[key]>=10?'MAX LEVEL REACHED · 10/10':'UPGRADE INSTALLED');sound(760,.14,'triangle');}
 $('buyDamage').onclick=()=>purchase('damage');$('buyHull').onclick=()=>purchase('health');$('buySteer').onclick=()=>purchase('steer');
 $('startBtn').onclick=()=>{resetGame();cutscene(scenesForShip(),()=>{mode='playing';showScreen(null);$('hud').style.display='block';$('gameHint').style.display='block';$('touch').style.display='flex';last=performance.now();});};
 function resetGame(){score=0;prog.level=1;hull=100+prog.health*12;wave=1;elapsed=0;spawn=0;shots=[];enemies=[];particles=[];boss=null;player.x=W/2;player.y=H*.78;player.inv=1.5;updateHud();}
@@ -192,10 +194,10 @@ addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 const secretCodes=[
 {id:'firstSignal',sequence:['left','right','right','left','up','down','down','up','shoot','boost','boost','shoot'],reward:()=>{prog.cheatClaimed=true;prog.coins+=500;toast('SECRET REWARD · +500 CREDITS');}},
 {id:'echoCache',sequence:['up','up','down','down','left','right','left','right','shoot','shoot'],reward:()=>{prog.coins+=750;toast('HIDDEN CACHE FOUND · +750 CREDITS');}},
-{id:'overdrive',sequence:['right','right','left','left','up','down','shoot','boost','shoot'],reward:()=>{prog.damage++;prog.coins+=250;toast('OVERDRIVE PROTOCOL · LASER UPGRADED');}},
+{id:'overdrive',sequence:['right','right','left','left','up','down','shoot','boost','shoot'],reward:()=>{prog.damage=Math.min(10,prog.damage+1);prog.coins+=250;toast('OVERDRIVE PROTOCOL · LASER UPGRADED');}},
 {id:'ghostFleet',sequence:['down','left','up','right','boost','boost','shoot','shoot','left'],reward:()=>{prog.unlocked=[0,1,2,3,4,5];toast('GHOST FLEET UNLOCKED');}},
 {id:'starfall',sequence:['shoot','shoot','shoot','up','down','up','down','boost','left','right'],reward:()=>{prog.coins+=1500;toast('STARFALL BONUS · +1500 CREDITS');}},
-{id:'lastLight',sequence:['left','up','right','down','shoot','boost','down','up','shoot','left'],reward:()=>{prog.coins+=1000;prog.health++;toast('LAST LIGHT BONUS · +1000 CREDITS');}}
+{id:'lastLight',sequence:['left','up','right','down','shoot','boost','down','up','shoot','left'],reward:()=>{prog.coins+=1000;prog.health=Math.min(10,prog.health+1);toast('LAST LIGHT BONUS · +1000 CREDITS');}}
 ];
 const secretProgress=secretCodes.map(()=>0);
 function registerCheatInput(key){
