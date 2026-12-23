@@ -130,9 +130,15 @@ boss={x:W/2,y:-80,r:finalBoss?58:mid?39:48,hp:finalBoss?260:mid?90:150,max:final
 mode='playing';showScreen(null);$('hud').style.display='block';$('gameHint').style.display='block';$('touch').style.display='flex';last=performance.now();toast(name+' — ENGAGED');});
 sound(110,.5,'sawtooth',.05);
 }
-function guardianDefeated(){
-const wasFinal=boss?.kind==='hollow';boss=null;prog.guardians++;prog.coins+=wasFinal?500:150;saveProg();
-if(wasFinal){endGame(true);return;}
+function guardianDefeated(kind){
+prog.guardians++;prog.coins+=kind==='hollow'?500:150;
+if(kind==='rift'&&!prog.unlocked.includes(3))prog.unlocked.push(3);
+if(kind==='guardian'&&prog.level===1&&!prog.unlocked.includes(4))prog.unlocked.push(4);
+if(kind==='guardian'&&prog.level===2&&!prog.unlocked.includes(5))prog.unlocked.push(5);
+saveProg();careerUI();
+if(kind==='hollow'){boss=null;endGame(true);return;}
+boss=null;
+if(kind==='rift'){toast('RIFT WARDEN DOWN · SECTOR GUARDIAN INBOUND');startBoss(false,false);return;}
 if(prog.level>=3){startBoss(true);return;}
 prog.level++;wave=1;elapsed=0;enemies=[];shots=[];toast('SECTOR CLEARED · +150 CREDITS');updateHud();
 }
@@ -154,8 +160,7 @@ function update(dt){if(mode!=='playing')return;elapsed+=dt;player.inv=Math.max(0
 spawn-=dt;if(spawn<=0&&!boss){spawnEnemy();if(wave>=2&&Math.random()<.38)spawnEnemy();spawn=wave>=2?.38+Math.random()*.28:.72+Math.random()*.42;}
 if(elapsed>18&&wave===1){wave=2;toast('WAVE 02 — INCOMING');}
 if(elapsed>34&&wave===2&&!boss){wave=3;startBoss(false,true);}
-if(elapsed>52&&wave===3&&!boss){wave=4;if(prog.level===3)startBoss(true);else startBoss(false,false);}
-for(let i=shots.length-1;i>=0;i--){let a=shots[i];a.x+=a.vx*dt;a.y+=a.vy*dt;if(a.y<-40||a.y>H+40){shots.splice(i,1);continue;}if(a.from==='p'){for(let j=enemies.length-1;j>=0;j--){let e=enemies[j];if(Math.hypot(a.x-e.x,a.y-e.y)<e.r+a.r){e.hp-=a.dmg;shots.splice(i,1);burst(a.x,a.y,'#8af4ff',4);if(e.hp<=0){score+=e.big?250:100;prog.kills++;prog.coins+=e.big?18:8;saveProg();burst(e.x,e.y,e.big?'#ffc96b':'#ff9b7d',e.big?25:13);enemies.splice(j,1);sound(180,.1,'triangle',.025);}break;}}if(boss&&Math.hypot(a.x-boss.x,a.y-boss.y)<boss.r+a.r){boss.hp-=a.dmg;shots.splice(i,1);burst(a.x,a.y,'#8af4ff',3);if(boss.hp<=0){score+=boss.kind==='hollow'?5000:1200;burst(boss.x,boss.y,'#ffc96b',80);guardianDefeated();}}}else if(Math.hypot(a.x-player.x,a.y-player.y)<player.r+a.r){shots.splice(i,1);damage();}}
+for(let i=shots.length-1;i>=0;i--){let a=shots[i];a.x+=a.vx*dt;a.y+=a.vy*dt;if(a.y<-40||a.y>H+40){shots.splice(i,1);continue;}if(a.from==='p'){for(let j=enemies.length-1;j>=0;j--){let e=enemies[j];if(Math.hypot(a.x-e.x,a.y-e.y)<e.r+a.r){e.hp-=a.dmg;shots.splice(i,1);burst(a.x,a.y,'#8af4ff',4);if(e.hp<=0){score+=e.big?250:100;prog.kills++;prog.coins+=e.big?18:8;saveProg();burst(e.x,e.y,e.big?'#ffc96b':'#ff9b7d',e.big?25:13);enemies.splice(j,1);sound(180,.1,'triangle',.025);}break;}}if(boss&&Math.hypot(a.x-boss.x,a.y-boss.y)<boss.r+a.r){boss.hp-=a.dmg;shots.splice(i,1);burst(a.x,a.y,'#8af4ff',3);if(boss.hp<=0){score+=boss.kind==='hollow'?5000:1200;burst(boss.x,boss.y,'#ffc96b',80);guardianDefeated(boss.kind);}}}else if(Math.hypot(a.x-player.x,a.y-player.y)<player.r+a.r){shots.splice(i,1);damage();}}
 for(let i=enemies.length-1;i>=0;i--){let e=enemies[i];e.y+=e.v*dt;if(e.type==='skimmer'){e.x+=Math.sin(elapsed*3.8+e.phase)*115*dt;}else if(e.type==='tank'){e.x+=Math.sin(elapsed*1.1+e.phase)*22*dt;}else{e.x+=Math.sin(elapsed*1.7+e.phase)*35*dt;}e.x=Math.max(e.r,Math.min(W-e.r,e.x));if(e.y>H+50){enemies.splice(i,1);continue;}if(Math.hypot(e.x-player.x,e.y-player.y)<e.r+player.r){enemies.splice(i,1);damage();}e.fire-=dt;if(e.fire<=0&&e.y>40&&(e.type==='shooter'||wave>=2)){if(e.type==='shooter'){for(let n=-1;n<=1;n++)shots.push({x:e.x,y:e.y+e.r,vx:n*95+(player.x-e.x)*.08,vy:250,from:'e',r:5});e.fire=1.45;}else{shots.push({x:e.x,y:e.y+e.r,vx:(player.x-e.x)*.22,vy:250,from:'e',r:5});e.fire=2.2;}}}
 if(boss){boss.age+=dt;boss.phase=boss.hp<boss.max*.48?2:1;const bossMinX=boss.r+12,bossMaxX=Math.max(bossMinX,W-boss.r-12),sway=Math.max(0,W/2-boss.r-24);boss.x=Math.max(bossMinX,Math.min(bossMaxX,W/2+Math.sin(boss.age*(boss.phase===2?1.45:.8))*sway));const bossTargetY=Math.min(150,Math.max(85,H*.24));boss.y+=(bossTargetY-boss.y)*Math.min(1,dt*1.8);boss.y=Math.max(boss.r+10,Math.min(H*.42,boss.y));boss.fire-=dt;if(boss.fire<=0){if(boss.phase===1){for(let n=-2;n<=2;n++)shots.push({x:boss.x,y:boss.y+30,vx:n*95,vy:250,from:'e',r:7});boss.fire=.82;}else{for(let n=-3;n<=3;n++)shots.push({x:boss.x,y:boss.y+30,vx:n*105,vy:290,from:'e',r:8});shots.push({x:boss.x,y:boss.y+30,vx:(player.x-boss.x)*.34,vy:310,from:'e',r:8});boss.fire=.58;}}if(Math.hypot(boss.x-player.x,boss.y-player.y)<boss.r+player.r)damage();}
 for(let i=particles.length-1;i>=0;i--){let p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.985;p.vy*=.985;p.life-=dt;if(p.life<=0)particles.splice(i,1);}
